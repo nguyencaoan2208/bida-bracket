@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>🎱 Billiards Bracket</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Bebas+Neue&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root{
+  --bg:#0d0f12;--bg2:#13161b;--bg3:#1a1e26;--bg4:#20252f;
+  --border:#272c38;--border2:#333a48;
+  --gold:#e6b84a;--gold2:#f5d070;
+  --red:#e05252;--green:#3dba6f;--purple:#9b72f5;
+  --text:#e2e6ef;--text2:#9aa0b0;--text3:#5a6070;
+  --win-bg:#0a2016;--lose-bg:#1e0e0e;
+  --tab-h:56px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;-webkit-tap-highlight-color:transparent;}
+.app{display:flex;flex-direction:column;height:100dvh;height:100vh;}
+
+/* ── TOPBAR ── */
+.topbar{
+  flex-shrink:0;background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:8px 12px;display:flex;align-items:center;gap:8px;
+}
+.logo{font-family:'Bebas Neue';font-size:20px;letter-spacing:2px;color:var(--gold);white-space:nowrap;flex-shrink:0;}
+.top-row{display:flex;gap:6px;flex:1;min-width:0;}
+input[type=text]{
+  flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);padding:8px 10px;font-size:12px;border-radius:6px;outline:none;
+  font-family:'JetBrains Mono',monospace;
+}
+input:focus{border-color:var(--gold);}
+input::placeholder{color:var(--text3);}
+.btn{
+  background:var(--gold);color:#0d0f12;border:none;
+  padding:8px 12px;font-weight:700;font-size:12px;border-radius:6px;
+  cursor:pointer;white-space:nowrap;flex-shrink:0;
+  -webkit-tap-highlight-color:transparent;
+  active-background:var(--gold2);
+}
+.btn:active{background:var(--gold2);}
+.btn.ghost{background:var(--bg3);color:var(--text2);border:1px solid var(--border);}
+.btn.ghost:active{color:var(--gold);}
+.btn.danger{background:var(--red);color:#fff;}
+.btn.sm{padding:6px 10px;font-size:11px;}
+
+/* ── PROGRESS BAR ── */
+.pbar{flex-shrink:0;height:3px;background:var(--border);}
+.pfill{height:100%;background:var(--gold);transition:width .4s;}
+
+/* ── STATUS ROW ── */
+.status-row{
+  flex-shrink:0;background:var(--bg2);border-bottom:1px solid var(--border);
+  padding:5px 12px;display:flex;align-items:center;gap:8px;
+}
+.badge{background:var(--bg3);border:1px solid var(--border);padding:3px 8px;border-radius:4px;font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text3);white-space:nowrap;}
+.badge b{color:var(--gold);}
+.status-actions{margin-left:auto;display:flex;gap:6px;}
+
+/* ── CONTENT ── */
+.content{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 0 calc(var(--tab-h) + 8px);}
+
+/* ── BOTTOM NAV TABS ── */
+.bottom-nav{
+  position:fixed;bottom:0;left:0;right:0;
+  height:var(--tab-h);
+  background:var(--bg2);border-top:1px solid var(--border);
+  display:flex;z-index:100;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bnav-tab{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;cursor:pointer;color:var(--text3);font-size:10px;font-weight:600;
+  letter-spacing:.5px;transition:color .15s;border:none;background:none;
+  -webkit-tap-highlight-color:transparent;
+  padding:6px 0;
+}
+.bnav-tab .icon{font-size:18px;line-height:1;}
+.bnav-tab.active{color:var(--gold);}
+.bnav-tab.active .tab-indicator{
+  display:block;width:24px;height:2px;background:var(--gold);
+  border-radius:2px;margin-top:2px;
+}
+.tab-indicator{display:none;}
+
+/* ── EMPTY STATE ── */
+.empty{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:12px;color:var(--text3);text-align:center;padding:20px;}
+.empty .ico{font-size:48px;opacity:.2;}
+.empty h2{font-family:'Bebas Neue';font-size:26px;letter-spacing:2px;color:var(--border2);}
+.empty p{font-size:13px;max-width:280px;line-height:1.6;}
+.empty-btns{display:flex;gap:8px;margin-top:4px;flex-wrap:wrap;justify-content:center;}
+
+/* ── MANUAL INPUT ── */
+.manual-panel{padding:16px;}
+.manual-panel h3{font-size:14px;font-weight:700;margin-bottom:6px;color:var(--gold);}
+.manual-panel p{font-size:12px;color:var(--text3);margin-bottom:10px;line-height:1.6;}
+textarea{
+  width:100%;height:200px;background:var(--bg3);border:1px solid var(--border);
+  color:var(--text);padding:10px;font-family:'JetBrains Mono',monospace;font-size:13px;
+  border-radius:8px;outline:none;resize:none;line-height:1.8;
+}
+textarea:focus{border-color:var(--gold);}
+.manual-btns{display:flex;gap:8px;margin-top:10px;}
+
+/* ── BRACKET VIEW ── */
+.bracket-view{padding:0;}
+
+/* ROUND SECTION */
+.round-section{border-bottom:1px solid var(--border);}
+.round-hd{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 14px;cursor:pointer;
+  background:var(--bg2);
+  -webkit-tap-highlight-color:transparent;
+  user-select:none;
+}
+.round-hd:active{background:var(--bg3);}
+.round-hd-label{font-size:12px;font-weight:700;letter-spacing:.5px;flex:1;}
+.round-hd-meta{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace;}
+.round-chevron{font-size:12px;color:var(--text3);transition:transform .2s;flex-shrink:0;}
+.round-section.open .round-chevron{transform:rotate(180deg);}
+.round-body{display:none;padding:8px 12px;display:flex;flex-direction:column;gap:6px;}
+.round-section:not(.open) .round-body{display:none;}
+.round-section.open .round-body{display:flex;}
+
+/* ── MATCH CARD – FULL ── */
+.match-card{
+  background:var(--bg3);border:1px solid var(--border);border-radius:8px;
+  overflow:hidden;transition:border-color .15s;
+}
+.match-card.clickable{cursor:pointer;}
+.match-card.clickable:active{border-color:rgba(230,184,74,.5);}
+.match-card.bye-m{opacity:.4;}
+
+.match-tag{
+  background:var(--bg2);padding:4px 10px;
+  font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text3);
+  display:flex;justify-content:space-between;align-items:center;
+  border-bottom:1px solid var(--border);
+}
+.match-tag .ok{color:var(--green);}
+
+/* FULL SLOT */
+.slot{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;
+  min-height:44px;border-bottom:1px solid rgba(255,255,255,.04);
+  position:relative;font-size:13px;font-weight:600;
+}
+.slot:last-child{border-bottom:none;}
+.slot.pending{color:var(--text2);}
+.slot.tbd{color:var(--text3);font-style:italic;font-weight:400;font-size:12px;}
+.slot.bye-s{color:var(--text3);font-style:italic;font-size:11px;}
+.slot.winner{background:var(--win-bg);color:#4fd68a;}
+.slot.winner::after{content:'✓';position:absolute;right:12px;font-size:12px;color:var(--green);}
+.slot.loser{background:var(--lose-bg);color:var(--text3);text-decoration:line-through;}
+.seed{
+  font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);
+  background:rgba(230,184,74,.1);border:1px solid rgba(230,184,74,.18);
+  padding:2px 5px;border-radius:3px;flex-shrink:0;min-width:22px;text-align:center;
+}
+
+/* ── MATCH CARD – COMPACT (done) ── */
+.match-compact{
+  background:var(--bg3);border:1px solid var(--border);border-radius:7px;
+  display:flex;align-items:center;gap:0;overflow:hidden;
+  opacity:.65;cursor:pointer;transition:opacity .15s;
+  min-height:38px;
+}
+.match-compact:active{opacity:.9;border-color:var(--border2);}
+.match-compact .ctag{
+  font-family:'JetBrains Mono',monospace;font-size:9px;color:var(--text3);
+  padding:0 7px;border-right:1px solid var(--border);white-space:nowrap;
+  flex-shrink:0;
+}
+.match-compact .cw{
+  flex:1;padding:0 10px;font-size:12px;font-weight:700;color:#4fd68a;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.match-compact .cl{
+  font-size:11px;color:var(--text3);text-decoration:line-through;
+  padding:0 10px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  max-width:90px;flex-shrink:0;
+}
+.match-compact .ck{color:var(--green);padding-right:8px;font-size:11px;flex-shrink:0;}
+
+/* ── GF SECTION ── */
+.gf-section{padding:12px;}
+.gf-title{font-family:'Bebas Neue';font-size:14px;letter-spacing:2px;margin-bottom:10px;color:var(--purple);display:flex;align-items:center;gap:8px;}
+.gf-title .ln{flex:1;height:1px;background:var(--border);}
+.gf-block{margin-bottom:10px;}
+.gf-block label{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--text3);display:block;margin-bottom:4px;letter-spacing:.5px;}
+
+/* ── CHAMPION ── */
+.champion{
+  background:linear-gradient(135deg,rgba(230,184,74,.12),rgba(230,184,74,.04));
+  border:1px solid rgba(230,184,74,.3);border-radius:10px;
+  padding:16px 20px;text-align:center;margin:12px;
+}
+.champion .trophy{font-size:36px;margin-bottom:4px;}
+.champion .lbl{font-size:10px;letter-spacing:3px;color:var(--text3);margin-bottom:2px;}
+.champion .name{font-family:'Bebas Neue';font-size:28px;letter-spacing:2px;color:var(--gold);}
+
+/* ── PLAYERS TAB ── */
+.players-view{padding:12px;}
+.players-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;}
+.player-row{background:var(--bg3);border:1px solid var(--border);border-radius:6px;padding:8px 10px;display:flex;align-items:center;gap:8px;font-size:12px;font-weight:600;}
+.player-row .n{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--gold);background:rgba(230,184,74,.1);border:1px solid rgba(230,184,74,.18);width:22px;height:22px;border-radius:4px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+
+/* ── MODAL ── */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);display:flex;align-items:flex-end;justify-content:center;z-index:200;padding-bottom:env(safe-area-inset-bottom);}
+@media(min-width:500px){.modal-bg{align-items:center;}}
+.modal{
+  background:var(--bg3);border:1px solid var(--border2);
+  border-radius:16px 16px 0 0;width:100%;max-width:420px;
+  padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+  text-align:center;
+}
+@media(min-width:500px){.modal{border-radius:14px;padding:22px 26px;}}
+.modal-handle{width:36px;height:4px;background:var(--border2);border-radius:2px;margin:0 auto 16px;}
+.modal h3{font-size:15px;font-weight:700;margin-bottom:4px;}
+.modal p{font-size:12px;color:var(--text2);margin-bottom:14px;}
+.modal-btns{display:flex;gap:8px;justify-content:center;margin-top:12px;}
+.pick-list{background:var(--bg2);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin:10px 0;}
+.pick-opt{
+  padding:14px 16px;cursor:pointer;font-weight:600;font-size:14px;
+  border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;
+  -webkit-tap-highlight-color:transparent;
+}
+.pick-opt:last-child{border-bottom:none;}
+.pick-opt:active{background:rgba(230,184,74,.12);color:var(--gold);}
+.pick-opt .s{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--text3);background:var(--bg3);padding:2px 6px;border-radius:3px;flex-shrink:0;}
+
+/* ── TOAST ── */
+.toast{
+  position:fixed;bottom:calc(var(--tab-h) + 10px);left:50%;transform:translateX(-50%) translateY(10px);
+  background:var(--bg4);border:1px solid var(--border2);border-left:3px solid var(--gold);
+  padding:10px 16px;border-radius:8px;font-size:12px;z-index:300;
+  opacity:0;transition:opacity .25s,transform .25s;white-space:nowrap;pointer-events:none;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+.toast.err{border-left-color:var(--red);}
+
+/* ── LOADING ── */
+.loading{display:flex;align-items:center;gap:10px;padding:30px 20px;color:var(--text3);font-size:13px;}
+.spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--gold);border-radius:50%;animation:spin .6s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+
+/* ── SECTION HEADER COLORS ── */
+.round-hd.wb .round-hd-label{color:var(--gold);}
+.round-hd.lb .round-hd-label{color:var(--red);}
+
+/* PENDING BADGE */
+.badge-pending{background:var(--red);color:#fff;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:2px 8px;border-radius:10px;flex-shrink:0;}
+.badge-done{background:rgba(61,186,111,.15);color:var(--green);border:1px solid rgba(61,186,111,.25);font-family:'JetBrains Mono',monospace;font-size:10px;padding:2px 7px;border-radius:10px;flex-shrink:0;}
+.match-tag .lbl-wait{color:var(--gold);font-weight:700;font-size:9px;}
+.match-tag .lbl-ready{color:var(--red);font-weight:700;font-size:9px;animation:blink 1.2s ease-in-out infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.4}}
+
+/* ADD PLAYER */
+.add-player-bar{background:var(--bg2);border-top:1px solid var(--border);padding:8px 12px;display:flex;gap:8px;align-items:center;}
+.add-input{flex:1;min-width:0;background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:8px 10px;font-size:13px;border-radius:6px;outline:none;}
+.add-input:focus{border-color:var(--gold);}
+.add-input::placeholder{color:var(--text3);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">🎱</div>
+    <div class="top-row">
+      <input type="text" id="sheetUrl" placeholder="Link Google Sheet…">
+      <button class="btn sm" onclick="loadSheet()">TẢI</button>
+      <button class="btn ghost sm" onclick="showManual()">✏️</button>
+      <button class="btn ghost sm" onclick="loadDemo()">DEMO</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div class="pbar"><div class="pfill" id="pfill" style="width:0%"></div></div>
+
+  <!-- STATUS ROW -->
+  <div class="status-row" id="statusRow" style="display:none">
+    <span class="badge" id="playerBadge"><b>0</b> cơ thủ</span>
+    <span class="badge" id="progBadge"><b id="progDone">0</b>/<span id="progTotal">0</span> trận</span>
+    <div class="status-actions">
+      <button class="btn ghost sm" onclick="toggleCompact()" id="compactBtn">Thu gọn ✓</button>
+      <button class="btn ghost sm" onclick="showAddPlayer()">+ Cơ thủ</button>
+      <button class="btn ghost sm" onclick="confirmReset()">↺</button>
+    </div>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content" id="content">
+    <div class="empty">
+      <div class="ico">🎱</div>
+      <h2>CHƯA CÓ DỮ LIỆU</h2>
+      <p>Dán link Google Sheet hoặc nhập tên thủ công. Hỗ trợ 4–64 cơ thủ.</p>
+      <div class="empty-btns">
+        <button class="btn" onclick="loadDemo()">▶ Demo 12 người</button>
+        <button class="btn ghost" onclick="showManual()">Nhập tay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM NAV -->
+  <div class="bottom-nav" id="bottomNav" style="display:none">
+    <button class="bnav-tab active" id="bnWB" onclick="switchView('wb')">
+      <span class="icon">🏆</span>
+      <span>THẮNG</span>
+      <span class="tab-indicator"></span>
+    </button>
+    <button class="bnav-tab" id="bnLB" onclick="switchView('lb')">
+      <span class="icon">💀</span>
+      <span>THUA</span>
+      <span class="tab-indicator"></span>
+    </button>
+    <button class="bnav-tab" id="bnGF" onclick="switchView('gf')">
+      <span class="icon">⭐</span>
+      <span>CHUNG KẾT</span>
+      <span class="tab-indicator"></span>
+    </button>
+    <button class="bnav-tab" id="bnPL" onclick="switchView('players')">
+      <span class="icon">👥</span>
+      <span>CƠ THỦ</span>
+      <span class="tab-indicator"></span>
+    </button>
+  </div>
+
+</div>
+
+<!-- PICK WINNER MODAL -->
+<div class="modal-bg" id="pickModal" style="display:none" onclick="if(event.target===this)closePick()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 id="pickTitle">Ai thắng?</h3>
+    <div class="pick-list" id="pickList"></div>
+    <div class="modal-btns"><button class="btn ghost" onclick="closePick()">Hủy</button></div>
+  </div>
+</div>
+
+<!-- RESET MODAL -->
+<div class="modal-bg" id="resetModal" style="display:none" onclick="if(event.target===this)closeReset()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3 style="color:var(--red)">Reset bảng đấu?</h3>
+    <p>Toàn bộ kết quả sẽ bị xóa.</p>
+    <div class="modal-btns">
+      <button class="btn ghost" onclick="closeReset()">Hủy</button>
+      <button class="btn danger" onclick="doReset()">Reset</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD PLAYER MODAL -->
+<div class="modal-bg" id="addModal" style="display:none" onclick="if(event.target===this)closeAdd()">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <h3>➕ Thêm cơ thủ</h3>
+    <p>Cơ thủ sẽ được đặt vào slot TBD còn trống trong bảng đấu (random). Nếu không còn slot, sẽ vào LB vòng 1.</p>
+    <div class="add-player-bar" style="position:static;border:none;padding:0;margin:8px 0 4px;">
+      <input class="add-input" id="addName" placeholder="Tên cơ thủ mới…" onkeydown="if(event.key==='Enter')doAddPlayer()">
+      <button class="btn" onclick="doAddPlayer()">THÊM</button>
+    </div>
+    <div class="modal-btns"><button class="btn ghost" onclick="closeAdd()">Đóng</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+'use strict';
+
+// ════════════════════════════════════
+// STATE
+// ════════════════════════════════════
+let players=[], BS=null, curView='wb', compactDone=true;
+const SK='bb_v5';
+const save=()=>{try{localStorage.setItem(SK,JSON.stringify({players,BS,compactDone}));}catch(e){}};
+const loadSaved=()=>{
+  try{
+    const d=JSON.parse(localStorage.getItem(SK)||'null');
+    if(d?.players?.length&&d?.BS){players=d.players;BS=d.BS;compactDone=d.compactDone??true;return true;}
+  }catch(e){}return false;
+};
+
+// ════════════════════════════════════
+// LOAD SHEET
+// ════════════════════════════════════
+function extractId(u){const m=u.match(/\/d\/([a-zA-Z0-9-_]+)/);return m?m[1]:null;}
+async function loadSheet(){
+  const url=document.getElementById('sheetUrl').value.trim();
+  if(!url){toast('Dán link Google Sheet',true);return;}
+  const id=extractId(url);
+  if(!id){toast('Link không đúng',true);return;}
+  showLoading();
+  const names=await fetchNames(id);
+  if(names)initTournament(names);
+  else{showManual();toast('Không tải được – nhập tay',true);}
+}
+async function fetchNames(id){
+  try{
+    const r=await fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:json&range=A1:A100`);
+    if(r.ok){
+      const t=await r.text();
+      const j=JSON.parse(t.replace(/^[^(]+\(/,'').replace(/\);\s*$/,''));
+      const n=(j?.table?.rows||[]).map(r=>r?.c?.[0]?.v).filter(v=>v&&typeof v==='string').map(v=>v.trim()).filter(v=>v&&!/^(stt|#|tên|name|player|cơ thủ)/i.test(v));
+      if(n.length>=4)return n.slice(0,64);
+    }
+  }catch(e){}
+  try{
+    const csv=`https://docs.google.com/spreadsheets/d/${id}/export?format=csv&range=A1:A100`;
+    const r=await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(csv)}`);
+    if(r.ok){
+      const d=await r.json();
+      const n=(d.contents||'').split('\n').map(l=>l.split(',')[0].replace(/^"|"$/g,'').trim()).filter(v=>v&&!/^(stt|#|tên|name|player|cơ thủ)/i.test(v));
+      if(n.length>=4)return n.slice(0,64);
+    }
+  }catch(e){}
+  return null;
+}
+
+// ════════════════════════════════════
+// MANUAL / DEMO
+// ════════════════════════════════════
+function showManual(){
+  document.getElementById('content').innerHTML=`
+    <div class="manual-panel">
+      <h3>✏️ Nhập tên cơ thủ</h3>
+      <p>Mỗi người một dòng, 4–64 người.</p>
+      <textarea id="manTxt" placeholder="Nguyễn Văn A&#10;Trần Thị B&#10;Lê Văn C&#10;..."></textarea>
+      <div class="manual-btns">
+        <button class="btn" onclick="loadManual()">TẠO BẢNG ĐẤU</button>
+        <button class="btn ghost" onclick="loadDemo()">Demo 12</button>
+      </div>
+    </div>`;
+}
+function loadManual(){
+  const names=(document.getElementById('manTxt')?.value||'').split('\n').map(l=>l.trim()).filter(Boolean);
+  if(names.length<4){toast('Cần ít nhất 4 cơ thủ',true);return;}
+  if(names.length>64){toast('Tối đa 64 cơ thủ',true);return;}
+  initTournament(names);
+}
+function loadDemo(){
+  initTournament(['Nguyễn A','Trần B','Lê C','Phạm D','Hoàng E','Đặng F','Bùi G','Vũ H','Đỗ I','Ngô J','Dương K','Trịnh L']);
+}
+
+// ════════════════════════════════════
+// INIT
+// ════════════════════════════════════
+function initTournament(names){
+  players=names.map((name,i)=>({id:i,name,seed:i+1}));
+  BS=buildDE(players);
+  save();
+  showUI();
+  updateProgress();
+  curView='wb';
+  setNavActive('wb');
+  render();
+  toast(`Bảng đấu ${players.length} người!`);
+}
+
+function showUI(){
+  document.getElementById('statusRow').style.display='';
+  document.getElementById('bottomNav').style.display='';
+  document.getElementById('playerBadge').innerHTML=`<b>${players.length}</b> cơ thủ`;
+}
+
+// ════════════════════════════════════
+// DOUBLE ELIMINATION BUILD
+// ════════════════════════════════════
+let _mid=0;
+const BYE={id:-1,name:'BYE',seed:'—'};
+const isBye=p=>p&&p.id===-1;
+const isReal=p=>p&&p.id>=0;
+const mkM=(tag,p1=null,p2=null)=>({id:++_mid,tag,p1:p1||null,p2:p2||null,winner:null,loser:null,complete:false,isByeMatch:false});
+
+function nextPow2(n){let p=1;while(p<n)p*=2;return p;}
+function seededOrder(size){
+  if(size===1)return[1];
+  const h=seededOrder(size/2);
+  return h.flatMap(s=>[s,size+1-s]);
+}
+
+function buildDE(ps){
+  _mid=0;
+  const n=ps.length, size=nextPow2(n);
+  const order=seededOrder(size);
+  const slot=s=>s<=n?ps[s-1]:BYE;
+
+  // WB R1
+  const wbR1=[];
+  for(let i=0;i<order.length;i+=2){
+    const pa=slot(order[i]),pb=slot(order[i+1]);
+    const m=mkM(`W1M${wbR1.length+1}`,pa,pb);
+    if(isBye(pa)&&!isBye(pb)){m.isByeMatch=true;m.winner=pb;m.loser=pa;m.complete=true;}
+    else if(isBye(pb)&&!isBye(pa)){m.isByeMatch=true;m.winner=pa;m.loser=pb;m.complete=true;}
+    else if(isBye(pa)&&isBye(pb)){m.isByeMatch=true;m.complete=true;}
+    wbR1.push(m);
+  }
+
+  // WB subsequent rounds
+  const wRounds=[wbR1];
+  let prev=wbR1;
+  for(let r=2;prev.length>1;r++){
+    const cur=[];
+    for(let i=0;i<prev.length;i+=2)cur.push(mkM(`W${r}M${cur.length+1}`));
+    wRounds.push(cur);prev=cur;
+  }
+
+  // LB rounds: 2*(log2(size)-1)
+  const wRC=Math.log2(size), lRC=2*(wRC-1);
+  const lRounds=[];
+  let lSz=size/4;
+  for(let r=0;r<lRC;r++){
+    const cur=[];
+    for(let i=0;i<Math.max(1,lSz);i++)cur.push(mkM(`L${r+1}M${i+1}`));
+    lRounds.push(cur);
+    if(r%2===1)lSz=Math.max(1,lSz/2);
+  }
+
+  const gf=mkM('CK'), gfR=mkM('CK-R');
+  const bs={wRounds,lRounds,gf,gfR,champion:null};
+
+  // Propagate WB R1 byes
+  for(const m of wbR1)if(m.isByeMatch&&m.winner)_advance(bs,m);
+  return bs;
+}
+
+// ════════════════════════════════════
+// ADVANCE
+// ════════════════════════════════════
+function _advance(bs,match){
+  const w=match.winner, l=match.loser;
+  if(match.tag.startsWith('W')){
+    const[wri,wmi]=parseTag(match.tag,'W');
+    if(wri+1<bs.wRounds.length){
+      const nm=bs.wRounds[wri+1][Math.floor(wmi/2)];
+      wmi%2===0?nm.p1=w:nm.p2=w;
+      _checkBye(bs,nm);
+    } else { bs.gf.p1=w; _checkBye(bs,bs.gf); }
+    if(isReal(l))_dropLB(bs,l,wri,wmi);
+  } else if(match.tag.startsWith('L')){
+    const[lri,lmi]=parseTag(match.tag,'L');
+    if(lri+1<bs.lRounds.length){
+      const nm=bs.lRounds[lri+1][Math.floor(lmi/2)];
+      lmi%2===0?nm.p1=w:nm.p2=w;
+      _checkBye(bs,nm);
+    } else { bs.gf.p2=w; _checkBye(bs,bs.gf); }
+  } else if(match.tag==='CK'){
+    if(w&&match.p1&&w.id===match.p1.id)bs.champion=w;
+    else if(w){bs.gfR.p1=match.p1;bs.gfR.p2=match.p2;}
+  } else if(match.tag==='CK-R'){bs.champion=w;}
+}
+
+function _dropLB(bs,loser,wri,wmi){
+  const{lRounds}=bs;
+  const lri=wri===0?0:2*wri-1;
+  if(lri>=lRounds.length)return;
+  const lr=lRounds[lri];
+  if(wri===0){
+    const lmi=lr.length-1-Math.floor(wmi/2);
+    const nm=lr[Math.max(0,lmi)];
+    wmi%2===0?nm.p1=loser:nm.p2=loser;
+    _checkBye(bs,nm);
+  } else {
+    const lmi=Math.min(Math.max(0,lr.length-1-wmi),lr.length-1);
+    const nm=lr[lmi];
+    if(!nm.p1)nm.p1=loser;else nm.p2=loser;
+    _checkBye(bs,nm);
+  }
+}
+
+function _checkBye(bs,m){
+  if(!m||m.complete)return;
+  if(isBye(m.p1)&&isReal(m.p2)){m.isByeMatch=true;m.winner=m.p2;m.loser=m.p1;m.complete=true;_advance(bs,m);}
+  else if(isBye(m.p2)&&isReal(m.p1)){m.isByeMatch=true;m.winner=m.p1;m.loser=m.p2;m.complete=true;_advance(bs,m);}
+}
+
+function parseTag(tag,pfx){
+  const m=tag.match(new RegExp(`${pfx}(\\d+)M(\\d+)`));
+  return m?[parseInt(m[1])-1,parseInt(m[2])-1]:[0,0];
+}
+
+function findMatch(id){
+  id=parseInt(id);if(!BS)return null;
+  for(const r of BS.wRounds)for(const m of r)if(m.id===id)return m;
+  for(const r of BS.lRounds)for(const m of r)if(m.id===id)return m;
+  if(BS.gf.id===id)return BS.gf;
+  if(BS.gfR.id===id)return BS.gfR;
+  return null;
+}
+
+// ════════════════════════════════════
+// PICK / UNDO
+// ════════════════════════════════════
+function openPick(mid){
+  const m=findMatch(mid);
+  if(!m||m.isByeMatch)return;
+  if(!m.p1||!m.p2||!isReal(m.p1)||!isReal(m.p2)){toast('Chờ đủ 2 cơ thủ',true);return;}
+  if(m.complete){
+    document.getElementById('pickTitle').textContent='Hủy kết quả?';
+    document.getElementById('pickList').innerHTML=`
+      <div class="pick-opt" onclick="doUndo(${mid});closePick()">↺ Hủy & chọn lại</div>
+      <div class="pick-opt" style="color:var(--text3)" onclick="closePick()">Giữ nguyên</div>`;
+  } else {
+    document.getElementById('pickTitle').textContent='Ai thắng trận này?';
+    document.getElementById('pickList').innerHTML=`
+      <div class="pick-opt" onclick="doPick(${mid},0);closePick()"><span class="s">${m.p1.seed}</span>${esc(m.p1.name)}</div>
+      <div class="pick-opt" onclick="doPick(${mid},1);closePick()"><span class="s">${m.p2.seed}</span>${esc(m.p2.name)}</div>`;
+  }
+  document.getElementById('pickModal').style.display='flex';
+}
+
+function doPick(mid,idx){
+  const m=findMatch(mid);if(!m||m.complete)return;
+  m.winner=idx===0?m.p1:m.p2;m.loser=idx===0?m.p2:m.p1;m.complete=true;
+  _advance(BS,m);save();updateProgress();render();
+  toast(`${m.winner.name} thắng!`);
+}
+
+function closePick(){document.getElementById('pickModal').style.display='none';}
+
+function doUndo(mid){
+  const m=findMatch(mid);if(!m||!m.complete||m.isByeMatch)return;
+  _rollback(BS,m);BS.champion=null;
+  save();updateProgress();render();toast('Đã hủy kết quả');
+}
+
+function _rollback(bs,m){
+  const w=m.winner,l=m.loser;
+  if(w)_rmNext(bs,m,w);
+  if(isReal(l)&&m.tag.startsWith('W'))_rmLB(bs,m,l);
+  m.winner=null;m.loser=null;m.complete=false;
+}
+
+function _rmNext(bs,m,w){
+  if(m.tag.startsWith('W')){
+    const[ri,mi]=parseTag(m.tag,'W');
+    if(ri+1<bs.wRounds.length)_wipe(bs,bs.wRounds[ri+1][Math.floor(mi/2)],w);
+    else if(bs.gf.p1?.id===w.id){bs.gf.p1=null;if(bs.gf.complete&&!bs.gf.isByeMatch)_rollback(bs,bs.gf);}
+  } else if(m.tag.startsWith('L')){
+    const[ri,mi]=parseTag(m.tag,'L');
+    if(ri+1<bs.lRounds.length)_wipe(bs,bs.lRounds[ri+1][Math.floor(mi/2)],w);
+    else if(bs.gf.p2?.id===w.id){bs.gf.p2=null;if(bs.gf.complete&&!bs.gf.isByeMatch)_rollback(bs,bs.gf);}
+  } else if(m.tag==='CK'){
+    bs.gfR.p1=null;bs.gfR.p2=null;bs.gfR.winner=null;bs.gfR.loser=null;bs.gfR.complete=false;bs.champion=null;
+  }
+}
+
+function _rmLB(bs,wm,loser){
+  const[wri,wmi]=parseTag(wm.tag,'W');
+  const lri=wri===0?0:2*wri-1;
+  if(lri>=bs.lRounds.length)return;
+  const lr=bs.lRounds[lri];
+  const lmi=wri===0?Math.max(0,lr.length-1-Math.floor(wmi/2)):Math.min(Math.max(0,lr.length-1-wmi),lr.length-1);
+  _wipe(bs,lr[lmi],loser);
+}
+
+function _wipe(bs,nm,p){
+  if(!nm)return;
+  if(nm.p1?.id===p.id)nm.p1=null;
+  if(nm.p2?.id===p.id)nm.p2=null;
+  if(nm.complete&&!nm.isByeMatch)_rollback(bs,nm);
+}
+
+// ════════════════════════════════════
+// ROUND COLLAPSE STATE
+// ════════════════════════════════════
+const openRounds=new Set(); // stores round keys that are expanded
+let _firstRender=true;
+
+function initOpenRounds(){
+  openRounds.clear();
+  // Default: first incomplete round of WB open, first incomplete of LB open
+  _firstRender=false;
+}
+
+function toggleRound(key){
+  if(openRounds.has(key))openRounds.delete(key);
+  else openRounds.add(key);
+  render();
+}
+
+// ════════════════════════════════════
+// RENDER
+// ════════════════════════════════════
+function render(){
+  const c=document.getElementById('content');
+  if(!BS)return;
+
+  // On first render, auto-open current active rounds
+  if(_firstRender)initOpenRounds();
+
+  switch(curView){
+    case 'wb': renderWB(c); break;
+    case 'lb': renderLB(c); break;
+    case 'gf': renderGF(c); break;
+    case 'players': renderPlayers(c); break;
+  }
+}
+
+function renderWB(c){
+  const bs=BS;
+  let h=`<div class="bracket-view">`;
+  bs.wRounds.forEach((round,ri)=>{
+    const isLast=ri===bs.wRounds.length-1;
+    const label=isLast?'⚔️ CK NHÁNH THẮNG':`🏆 VÒNG ${ri+1}`;
+    const key=`wb-${ri}`;
+    const done=round.filter(m=>m.complete&&!m.isByeMatch).length;
+    const real=round.filter(m=>!m.isByeMatch).length;
+    h+=renderRoundSection(round, label, key, done, real, 'wb');
+  });
+  h+=`</div>`;
+  c.innerHTML=h;
+  attachToggle();
+}
+
+function renderLB(c){
+  const bs=BS;
+  if(!bs.lRounds.length){c.innerHTML=`<div class="empty"><p>Chưa có nhánh thua</p></div>`;return;}
+  let h=`<div class="bracket-view">`;
+  bs.lRounds.forEach((round,ri)=>{
+    const isLast=ri===bs.lRounds.length-1;
+    const label=isLast?'⚔️ CK NHÁNH THUA':`💀 L-VÒNG ${ri+1}`;
+    const key=`lb-${ri}`;
+    const done=round.filter(m=>m.complete&&!m.isByeMatch).length;
+    const real=round.filter(m=>!m.isByeMatch).length;
+    h+=renderRoundSection(round, label, key, done, real, 'lb');
+  });
+  h+=`</div>`;
+  c.innerHTML=h;
+  attachToggle();
+}
+
+function renderGF(c){
+  const bs=BS;
+  let h=`<div class="gf-section">`;
+  h+=`<div class="gf-title"><div class="ln"></div>⭐ CHUNG KẾT<div class="ln"></div></div>`;
+  h+=`<div class="gf-block"><label>TRẬN CHUNG KẾT</label>${renderMatchFull(bs.gf)}</div>`;
+  if(bs.gfR.p1||bs.gfR.p2)
+    h+=`<div class="gf-block" style="margin-top:12px"><label>TRẬN RESET</label>${renderMatchFull(bs.gfR)}</div>`;
+  if(bs.champion)
+    h+=`<div class="champion"><div class="trophy">🏆</div><div class="lbl">NHÀ VÔ ĐỊCH</div><div class="name">${esc(bs.champion.name)}</div></div>`;
+  h+=`</div>`;
+  c.innerHTML=h;
+}
+
+function renderPlayers(c){
+  let h=`<div class="players-view">
+    <div style="margin-bottom:10px;color:var(--text3);font-size:12px">${players.length} cơ thủ tham gia</div>
+    <div class="players-grid">`;
+  for(const p of players)
+    h+=`<div class="player-row"><div class="n">${p.seed}</div>${esc(p.name)}</div>`;
+  h+=`</div></div>`;
+  c.innerHTML=h;
+}
+
+// ── ROUND SECTION ──
+function renderRoundSection(matches, label, key, done, real, type){
+  const realMatches = matches.filter(m=>!m.isByeMatch);
+  const pending = realMatches.filter(m=>!m.complete&&isReal(m.p1)&&isReal(m.p2)).length;
+  const waiting = realMatches.filter(m=>!m.complete&&(!isReal(m.p1)||!isReal(m.p2))).length;
+  const allDone  = real>0 && done===real;
+
+  if(!openRounds.has(key+'__set')){
+    openRounds.add(key+'__set');
+    if(!allDone) openRounds.add(key);
+  }
+
+  const isOpen = openRounds.has(key);
+
+  // Build badge
+  let badge='';
+  if(allDone){
+    badge=`<span class="badge-done">${real}/${real} ✓</span>`;
+  } else if(pending>0){
+    badge=`<span class="badge-pending">${pending} chờ nhập</span>`;
+  } else if(waiting>0){
+    badge=`<span style="font-size:10px;color:var(--text3);font-family:'JetBrains Mono',monospace">${done}/${real} xong</span>`;
+  }
+
+  let h=`<div class="round-section${isOpen?' open':''}">
+    <div class="round-hd ${type}" data-key="${key}">
+      <span class="round-hd-label">${label}</span>
+      ${badge}
+      <span class="round-chevron">▾</span>
+    </div>
+    <div class="round-body">`;
+
+  const visibleMatches = matches.filter(m=>!m.isByeMatch);
+  if(visibleMatches.length===0){
+    h+=`<div style="color:var(--text3);font-size:12px;padding:4px 0;text-align:center">Chưa có trận nào</div>`;
+  }
+  for(const m of visibleMatches){
+    if(m.complete && compactDone) h+=renderMatchCompact(m);
+    else h+=renderMatchFull(m);
+  }
+
+  h+=`</div></div>`;
+  return h;
+}
+
+// ── FULL MATCH CARD ──
+function renderMatchFull(m){
+  const done=m.complete, isBM=m.isByeMatch;
+  const bothReal=isReal(m.p1)&&isReal(m.p2);
+  const canClick=!isBM && bothReal;
+
+  let statusHtml='';
+  if(done&&!isBM)          statusHtml=`<span class="ok">✓ XONG</span>`;
+  else if(isBM)             statusHtml=`<span style="color:var(--text3)">BYE</span>`;
+  else if(bothReal)         statusHtml=`<span class="lbl-ready">● NHẬP KẾT QUẢ</span>`;
+  else if(isReal(m.p1)||isReal(m.p2)) statusHtml=`<span class="lbl-wait">⏳ CHỜ ĐỐI THỦ</span>`;
+  else                      statusHtml=`<span style="color:var(--text3);font-size:9px">TBD</span>`;
+
+  return `<div class="match-card${isBM?' bye-m':''}${canClick?' clickable':''}"
+    ${canClick?`onclick="openPick(${m.id})"`:''}">
+    <div class="match-tag">
+      <span style="font-family:'JetBrains Mono',monospace">${m.tag}</span>
+      ${statusHtml}
+    </div>
+    ${renderSlot(m,m.p1)}${renderSlot(m,m.p2)}
+  </div>`;
+}
+
+// ── COMPACT MATCH (done, 1 line) ──
+function renderMatchCompact(m){
+  if(!m.winner) return renderMatchFull(m);
+  const loser=m.winner.id===m.p1?.id?m.p2:m.p1;
+  return `<div class="match-compact" onclick="openPick(${m.id})">
+    <span class="ctag">${m.tag}</span>
+    <span class="cw">${esc(m.winner.name)}</span>
+    ${loser&&isReal(loser)?`<span class="cl">${esc(loser.name)}</span>`:''}
+    <span class="ck">✓</span>
+  </div>`;
+}
+
+// ── SLOT ──
+function renderSlot(m,p){
+  if(!p)return`<div class="slot tbd">TBD</div>`;
+  if(isBye(p))return`<div class="slot bye-s">—</div>`;
+  let cls='pending';
+  if(m.complete)cls=m.winner?.id===p.id?'winner':'loser';
+  return`<div class="slot ${cls}"><span class="seed">${p.seed}</span>${esc(p.name)}</div>`;
+}
+
+// ── ATTACH TOGGLE LISTENERS ──
+function attachToggle(){
+  document.querySelectorAll('.round-hd[data-key]').forEach(el=>{
+    el.addEventListener('click',()=>toggleRound(el.dataset.key));
+  });
+}
+
+// ════════════════════════════════════
+// UI UTILS
+// ════════════════════════════════════
+function toggleCompact(){
+  compactDone=!compactDone;
+  document.getElementById('compactBtn').textContent=compactDone?'Mở rộng ✓':'Thu gọn ✓';
+  save();render();
+}
+
+function updateProgress(){
+  if(!BS)return;
+  let t=0,d=0;
+  const cnt=r=>{for(const m of r){if(!m.isByeMatch){t++;if(m.complete)d++;}}};
+  BS.wRounds.forEach(cnt);BS.lRounds.forEach(cnt);
+  if(!BS.gf.isByeMatch){t++;if(BS.gf.complete)d++;}
+  if(BS.gfR.p1||BS.gfR.p2){t++;if(BS.gfR.complete)d++;}
+  document.getElementById('progDone').textContent=d;
+  document.getElementById('progTotal').textContent=t;
+  document.getElementById('pfill').style.width=t?`${d/t*100}%`:'0%';
+}
+
+function switchView(v){
+  curView=v;setNavActive(v);render();
+  document.getElementById('content').scrollTo(0,0);
+}
+
+function setNavActive(v){
+  const map={wb:'bnWB',lb:'bnLB',gf:'bnGF',players:'bnPL'};
+  document.querySelectorAll('.bnav-tab').forEach(el=>el.classList.remove('active'));
+  const el=document.getElementById(map[v]);
+  if(el)el.classList.add('active');
+}
+
+function confirmReset(){document.getElementById('resetModal').style.display='flex';}
+function closeReset(){document.getElementById('resetModal').style.display='none';}
+function doReset(){
+  closeReset();if(!players.length)return;
+  _firstRender=true;openRounds.clear();
+  BS=buildDE(players);save();updateProgress();render();
+  toast('Đã reset!');
+}
+
+function showLoading(){document.getElementById('content').innerHTML=`<div class="loading"><div class="spin"></div>Đang tải...</div>`;}
+
+let _tt;
+function toast(msg,err=false){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.className='toast show'+(err?' err':'');
+  clearTimeout(_tt);_tt=setTimeout(()=>el.className='toast',3000);
+}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+// ════════════════════════════════════
+// ADD PLAYER MID-TOURNAMENT
+// ════════════════════════════════════
+function showAddPlayer(){document.getElementById('addModal').style.display='flex';setTimeout(()=>document.getElementById('addName').focus(),100);}
+function closeAdd(){document.getElementById('addModal').style.display='none';document.getElementById('addName').value='';}
+
+function doAddPlayer(){
+  const name=document.getElementById('addName').value.trim();
+  if(!name){toast('Nhập tên cơ thủ',true);return;}
+  if(!BS){toast('Chưa có bảng đấu',true);return;}
+
+  // Create new player
+  const newId=Math.max(...players.map(p=>p.id))+1;
+  const newSeed=players.length+1;
+  const np={id:newId, name, seed:newSeed};
+  players.push(np);
+  document.getElementById('playerBadge').innerHTML=`<b>${players.length}</b> cơ thủ`;
+
+  // Find a TBD slot: prefer WB R1 first, then LB rounds, then any null slot
+  const placed=placePlayerInBracket(BS, np);
+  if(!placed){
+    // No TBD slot anywhere — player added to list but not in bracket
+    toast(`Đã thêm ${name} vào danh sách (không còn slot trống)`,false);
+  } else {
+    toast(`Đã thêm ${name} vào ${placed}`);
+  }
+
+  save(); updateProgress(); render();
+  document.getElementById('addName').value='';
+  // keep modal open to add more
+}
+
+function placePlayerInBracket(bs, np){
+  // Priority 1: WB R1 null slot (TBD, not BYE)
+  for(const m of bs.wRounds[0]){
+    if(!m.complete){
+      if(!m.p1){m.p1=np; _checkBye(bs,m); return m.tag;}
+      if(!m.p2){m.p2=np; _checkBye(bs,m); return m.tag;}
+    }
+  }
+  // Priority 2: Any LB round null slot (earliest round first)
+  for(const round of bs.lRounds){
+    for(const m of round){
+      if(!m.complete){
+        if(!m.p1){m.p1=np; _checkBye(bs,m); return m.tag;}
+        if(!m.p2){m.p2=np; _checkBye(bs,m); return m.tag;}
+      }
+    }
+  }
+  // Priority 3: Any WB round null slot
+  for(const round of bs.wRounds){
+    for(const m of round){
+      if(!m.complete){
+        if(!m.p1){m.p1=np; _checkBye(bs,m); return m.tag;}
+        if(!m.p2){m.p2=np; _checkBye(bs,m); return m.tag;}
+      }
+    }
+  }
+  return null;
+}
+window.addEventListener('load',()=>{
+  if(loadSaved()&&BS&&players.length){
+    _firstRender=true;
+    showUI();updateProgress();render();
+    toast('Đã khôi phục!');
+  }
+});
+</script>
+</body>
+</html>
